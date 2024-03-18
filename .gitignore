@@ -33,3 +33,5 @@ build/
 
 # Environment variables file
 .env
+
+venv
