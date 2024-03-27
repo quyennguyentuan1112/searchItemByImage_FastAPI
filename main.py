@@ -145,7 +145,7 @@ async def search_similar_images_base64(request: Request):
         # # Xử lý ảnh và tìm kiếm ảnh tương tự
         search_vector = extract_vector(model, search_image)
         distance = np.linalg.norm(vectors - search_vector, axis=1)
-        K = 8
+        K = 4
         ids_result = np.argsort(distance)[:K]
         similar_images = [ids[i] for i in ids_result]
         print(similar_images)
