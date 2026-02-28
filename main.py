@@ -1,4 +1,4 @@
-from fastapi import FastAPI, File, UploadFile, Request, HTTPException
+from fastapi import FastAPI, File, Query, UploadFile, Request, HTTPException
 import pickle
 from fastapi.responses import JSONResponse
 from typing import List
@@ -8,6 +8,8 @@ import numpy as np
 import requests
 import base64
 from fastapi.middleware.cors import CORSMiddleware
+
+from PIL import Image
 
 app = FastAPI()
 
@@ -86,10 +88,12 @@ def download_image_from_url(url):
         print(f"Error downloading image from URL: {e}")
         raise ValueError(f"Error downloading image from URL: {e}")
 
+
 # API endpoint để xóa dữ liệu vector và image_id dựa trên id ảnh
 @app.delete("/delete/")
-async def delete_image(id: str):
+async def delete_image(id: str = Query(...)):
     try:
+        print("id:", id)
         index = ids.index(id)
         del vectors[index]
         del ids[index]
@@ -106,7 +110,7 @@ async def delete_image(id: str):
         print(e)
         return JSONResponse(status_code=400, content={"success": False, "data": "Image not found."})
 
-
+max_distance = 1.2
 
 # API endpoint để tìm kiếm các ảnh tương đồng dựa trên một tấm ảnh đầu vào
 @app.post("/search/")
@@ -118,14 +122,23 @@ async def search_similar_images(image_file: UploadFile = File(...)):
 
         # Tính toán khoảng cách giữa vector của ảnh đầu vào và các vector trong vectors.pkl
         distance = np.linalg.norm(vectors - search_vector, axis=1)
-        K = 8
-        ids_result = np.argsort(distance)[:K]
+        K = 4
+        similar_images = []
+        for i, dist in enumerate(distance):
+            if dist < max_distance:
+                similar_images.append((ids[i], dist))
+                print(f"Image ID: {ids[i]}, Distance: {dist}")
 
-        # Lấy id của các bức ảnh tương ứng với các vector tương đồng nhất
-        similar_images = [ids[i] for i in ids_result]
-    
+
+        # Sắp xếp các ảnh tương tự theo khoảng cách
+        similar_images.sort(key=lambda x: x[1])
+        
+        K = min(len(similar_images), 4) 
+        similar_images = [img_id for img_id, _ in similar_images[:K]]
+        
         print(similar_images)
-        print(similar_images[0])
+    
+
         return JSONResponse(status_code=200, content={"similar_images_id": similar_images})
     except Exception as e:
         print(e)
@@ -145,9 +158,23 @@ async def search_similar_images_base64(request: Request):
         # # Xử lý ảnh và tìm kiếm ảnh tương tự
         search_vector = extract_vector(model, search_image)
         distance = np.linalg.norm(vectors - search_vector, axis=1)
-        K = 8
-        ids_result = np.argsort(distance)[:K]
-        similar_images = [ids[i] for i in ids_result]
+        K = 4
+        # ids_result = np.argsort(distance)[:K]
+        # similar_images = [ids[i] for i in ids_result]
+        
+        similar_images = []
+        for i, dist in enumerate(distance):
+            if dist < max_distance:
+                similar_images.append((ids[i], dist))
+                print(f"Image ID: {ids[i]}, Distance: {dist}")
+
+
+        # Sắp xếp các ảnh tương tự theo khoảng cách
+        similar_images.sort(key=lambda x: x[1])
+        
+        K = min(len(similar_images), 4) 
+        similar_images = [img_id for img_id, _ in similar_images[:K]]
+        
         print(similar_images)
         return JSONResponse(status_code=200, content={"similar_images_id": similar_images})
     except Exception as e:
