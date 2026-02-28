@@ -30,6 +30,7 @@ build/
 *.tar.gz
 *.dmg
 *.whl
+*.pkl
 
 # Environment variables file
 .env

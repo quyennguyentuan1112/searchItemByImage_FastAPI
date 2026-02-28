@@ -1,4 +1,4 @@
-from fastapi import FastAPI, File, UploadFile, Request, HTTPException
+from fastapi import FastAPI, File, Query, UploadFile, Request, HTTPException
 import pickle
 from fastapi.responses import JSONResponse
 from typing import List
@@ -8,6 +8,8 @@ import numpy as np
 import requests
 import base64
 from fastapi.middleware.cors import CORSMiddleware
+
+from PIL import Image
 
 app = FastAPI()
 
@@ -86,10 +88,12 @@ def download_image_from_url(url):
         print(f"Error downloading image from URL: {e}")
         raise ValueError(f"Error downloading image from URL: {e}")
 
+
 # API endpoint để xóa dữ liệu vector và image_id dựa trên id ảnh
 @app.delete("/delete/")
-async def delete_image(id: str):
+async def delete_image(id: str = Query(...)):
     try:
+        print("id:", id)
         index = ids.index(id)
         del vectors[index]
         del ids[index]
@@ -106,7 +110,7 @@ async def delete_image(id: str):
         print(e)
         return JSONResponse(status_code=400, content={"success": False, "data": "Image not found."})
 
-max_distance = 0.95
+max_distance = 1.2
 
 # API endpoint để tìm kiếm các ảnh tương đồng dựa trên một tấm ảnh đầu vào
 @app.post("/search/")
